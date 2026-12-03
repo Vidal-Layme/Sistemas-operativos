@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Planificación de Disco — Sistemas Operativos</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Barra superior -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">SO</div>
+        <div>
+          <h1>Simulador de Planificación de Disco</h1>
+          <p>Análisis de algoritmos FCFS, SSTF, SCAN, C-SCAN y SCAN de N Pasos</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-secondary" id="btnGenerate" title="Genera una nueva secuencia aleatoria de peticiones">
+          ↻ Nuevas Peticiones
+        </button>
+        <button class="btn btn-primary" id="btnCompare">
+          📊 Comparar 5 Algoritmos
+        </button>
+        <button class="btn btn-dark" id="btnDownload">
+          ⬇ Exportar Gráfica PNG
+        </button>
+      </div>
+    </header>
+
+    <!-- Selector de Algoritmo STICKY (baja junto a la pantalla al hacer scroll) -->
+    <section class="panel sticky-algo-bar">
+      <div class="sticky-top-row">
+        <span class="panel-title">1. Algoritmo Activo</span>
+        <span class="badge-live" id="activeAlgoBadge">Activo: FCFS</span>
+      </div>
+
+      <div class="algo-tabs" id="algoButtons">
+        <button class="algo-tab active" data-algo="FCFS">
+          <span class="tab-name">FCFS</span>
+          <span class="tab-sub">Orden de llegada</span>
+        </button>
+        <button class="algo-tab" data-algo="SSTF">
+          <span class="tab-name">SSTF</span>
+          <span class="tab-sub">Más cercano primero</span>
+        </button>
+        <button class="algo-tab" data-algo="SCAN">
+          <span class="tab-name">SCAN</span>
+          <span class="tab-sub">Ascensor ida y vuelta</span>
+        </button>
+        <button class="algo-tab" data-algo="CSCAN">
+          <span class="tab-name">C-SCAN</span>
+          <span class="tab-sub">Barrido circular</span>
+        </button>
+        <button class="algo-tab" data-algo="NSCAN">
+          <span class="tab-name">SCAN DE N PASOS</span>
+          <span class="tab-sub">Por bloques de tamaño N</span>
+        </button>
+      </div>
+
+      <div class="algo-info-banner" id="algoDescription">
+        <strong>FCFS (First-Come, First-Served):</strong> Atiende las peticiones en el orden exacto en que llegan a la cola, sin reordenarlas.
+      </div>
+    </section>
+
+    <!-- Parámetros de Simulación -->
+    <section class="panel">
+      <div class="panel-header">
+        <span class="panel-title">2. Parámetros del Disco y Simulación</span>
+        <span class="panel-hint">Modifica cualquier valor y los cálculos se actualizan al instante</span>
+      </div>
+
+      <div class="params-grid">
+        <div class="field">
+          <label for="reqCount">Número de peticiones (mín. 1000)</label>
+          <input type="number" id="reqCount" value="1000" min="10" max="10000" />
+        </div>
+        <div class="field">
+          <label for="trackTime">Tiempo entre pistas (ms)</label>
+          <input type="number" id="trackTime" value="2" min="0.1" step="0.5" />
+        </div>
+        <div class="field">
+          <label for="headStart">Pista inicial del cabezal</label>
+          <input type="number" id="headStart" value="50" min="0" max="199" />
+        </div>
+        <div class="field">
+          <label for="maxTrack">Pista máxima del disco</label>
+          <input type="number" id="maxTrack" value="199" min="50" max="9999" />
+        </div>
+        <div class="field">
+          <label for="nSteps">Número de N pasos <span class="tag-cond">(SCAN N pasos)</span></label>
+          <input type="number" id="nSteps" value="20" min="2" max="500" disabled />
+        </div>
+        <div class="field">
+          <label for="direction">Desplazamiento <span class="tag-cond">(SCAN / C-SCAN / N)</span></label>
+          <select id="direction" disabled>
+            <option value="up">Ascendente (0 → Máx)</option>
+            <option value="down">Descendente (Máx → 0)</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Medidas de Rendimiento -->
+    <section class="panel">
+      <div class="panel-header">
+        <span class="panel-title">3. Medidas de Rendimiento</span>
+        <span class="panel-hint" id="metricsSummaryBadge">Base: 1,000 peticiones</span>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-blue">
+          <div class="kpi-top">Costo Total (Movimientos)</div>
+          <div class="kpi-num" id="mCost">0</div>
+          <div class="kpi-sub">Pistas desplazadas en total</div>
+        </div>
+        <div class="kpi-card kpi-emerald">
+          <div class="kpi-top">Longitud Media de Búsqueda</div>
+          <div class="kpi-num" id="mAvgLen">0</div>
+          <div class="kpi-sub" id="mAvgFormula">Costo / Nro. peticiones</div>
+        </div>
+        <div class="kpi-card kpi-amber">
+          <div class="kpi-top">Tiempo Total de Búsqueda</div>
+          <div class="kpi-num" id="mTotalTime">0 ms</div>
+          <div class="kpi-sub" id="mTimeFormula">Costo × Tiempo entre pistas</div>
+        </div>
+        <div class="kpi-card kpi-purple">
+          <div class="kpi-top">Desviación Estándar (σ)</div>
+          <div class="kpi-num" id="mStdDev">0</div>
+          <div class="kpi-sub">Variabilidad entre saltos</div>
+        </div>
+      </div>
+
+      <div class="bigo-card" id="mBigO"></div>
+    </section>
+
+    <!-- Gráfica de Comportamiento -->
+    <section class="panel">
+      <div class="panel-header">
+        <span class="panel-title">4. Gráfica de Comportamiento (<span id="chartAlgoLabel">FCFS</span>)</span>
+        <div class="chart-toolbar">
+          <div class="playback-controls">
+            <button class="btn-mini" id="btnAnimate" title="Simular movimiento paso a paso">▶ Animar recorrido</button>
+            <button class="btn-mini" id="btnResetAnim" title="Mostrar recorrido completo">⏹ Completo</button>
+          </div>
+          <div class="zoom-control">
+            <label for="chartZoom">Tramo:</label>
+            <select id="chartZoom">
+              <option value="all">Todas las peticiones (1000)</option>
+              <option value="30">Primeras 30 peticiones</option>
+              <option value="50" selected>Primeras 50 peticiones (Vista clara)</option>
+              <option value="100">Primeras 100 peticiones</option>
+              <option value="250">Primeras 250 peticiones</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="canvas-box">
+        <canvas id="diskCanvas" width="1100" height="370"></canvas>
+      </div>
+      <div class="chart-legend">
+        <span><i class="dot dot-start"></i> Inicio del cabezal</span>
+        <span><i class="dot dot-line"></i> Trayectoria del brazo</span>
+        <span><i class="dot dot-end"></i> Última posición mostrada</span>
+      </div>
+    </section>
+
+    <!-- Desplazamiento Paso a Paso -->
+    <section class="panel">
+      <div class="panel-header">
+        <span class="panel-title">5. Secuencia de Peticiones y Desplazamientos</span>
+        <span class="panel-hint" id="movesCountHint">0 movimientos registrados</span>
+      </div>
+
+      <div class="queue-box" id="requestsList"></div>
+      <div class="moves-grid" id="stepsList"></div>
+    </section>
+
+    <!-- Tabla Comparativa Global -->
+    <section class="panel compare-panel" id="compareSection">
+      <div class="panel-header">
+        <span class="panel-title">6. Cuadro Comparativo Global (Mismas Peticiones)</span>
+        <span class="panel-hint">El mejor resultado de costo se resalta en verde</span>
+      </div>
+
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Algoritmo</th>
+              <th>Costo (Pistas)</th>
+              <th>Longitud Media</th>
+              <th>Tiempo Total</th>
+              <th>Desviación Estándar</th>
+              <th>Complejidad (Big O)</th>
+            </tr>
+          </thead>
+          <tbody id="compareBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
